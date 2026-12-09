@@ -1,137 +1,137 @@
-# Strata + Qwen4-35B-A3B Uncensored on an 8 GB RTX 5060 / 64 GB RAM PC
+﻿# Strata + Qwen4-35B-A3B Uncensored РЅР° РџРљ СЃ RTX 5060 8 Р“Р‘ Рё 64 Р“Р‘ RAM
 
-[Русская версия](README.ru.md)
+[English version](README.en.md)
 
-A working, measured setup for running **Qwen4-35B-A3B Uncensored** (AtomicChat GGUF) on
-[Strata](https://github.com/Niko1221/Strata) on a mid-range PC: **RTX 5060 8 GB, 64 GB DDR4, Ryzen 7 5700X3D**.
-Everything here was tested on that exact PC. Numbers are from that run, not from a bigger card.
+Р Р°Р±РѕС‡Р°СЏ, РёР·РјРµСЂРµРЅРЅР°СЏ РЅР°СЃС‚СЂРѕР№РєР° **Qwen4-35B-A3B Uncensored** (GGUF РѕС‚ AtomicChat) РЅР°
+[Strata](https://github.com/Niko1221/Strata) РґР»СЏ РѕР±С‹С‡РЅРѕРіРѕ РџРљ: **RTX 5060 8 Р“Р‘, 64 Р“Р‘ DDR4, Ryzen 7 5700X3D**.
+Р’СЃС‘ РїСЂРѕРІРµСЂРµРЅРѕ РЅР° СЌС‚РѕР№ РјР°С€РёРЅРµ. Р§РёСЃР»Р° вЂ” РѕС‚С‚СѓРґР°, РЅРµ СЃ Р±РѕР»СЊС€РѕР№ РєР°СЂС‚С‹.
 
-> Unofficial community repo. Not affiliated with Strata, Qwen or AtomicChat.
-> The model is uncensored; you are responsible for what you ask it.
+> РќРµРѕС„РёС†РёР°Р»СЊРЅС‹Р№ СЂРµРїРѕР·РёС‚РѕСЂРёР№ СЃРѕРѕР±С‰РµСЃС‚РІР°. РќРµ СЃРІСЏР·Р°РЅ СЃРѕ Strata, Qwen Рё AtomicChat.
+> РњРѕРґРµР»СЊ Р±РµР· С†РµРЅР·СѓСЂС‹; РѕС‚РІРµС‚СЃС‚РІРµРЅРЅРѕСЃС‚СЊ Р·Р° Р·Р°РїСЂРѕСЃС‹ вЂ” РЅР° РІР°СЃ.
 
-## What you get (measured on this PC)
+## Р§С‚Рѕ РїРѕР»СѓС‡Р°РµС‚СЃСЏ (Р·Р°РјРµСЂРµРЅРѕ РЅР° СЌС‚РѕРј РџРљ)
 
-| Metric | Value |
+| РњРµС‚СЂРёРєР° | Р—РЅР°С‡РµРЅРёРµ |
 |---|---|
-| Context window | **262 144 tokens** (native, no rope scaling) |
-| Decode, one request | **58-66 tok/s** (English/Russian, MTP drafts on) |
-| Prefill | **703 tok/s** (chunk 1024, CPU share on) |
-| 256K prompt read | ~6 minutes |
-| Needle in a 12.8K prompt | found |
-| RAM used | 51 of 64 GiB |
-| VRAM | ~700 MiB free, 518-531 expert-cache slots |
-| Model on disk | Q5_K_M: 25.5 GiB trunk + 14.3 GiB n-gram table |
-| Concurrency | 1 request at a time (more queue up) |
+| РљРѕРЅС‚РµРєСЃС‚ | **262 144 С‚РѕРєРµРЅР°** (native, Р±РµР· rope scaling) |
+| Decode, РѕРґРёРЅ Р·Р°РїСЂРѕСЃ | **58-66 tok/s** (Р°РЅРіР»РёР№СЃРєРёР№/СЂСѓСЃСЃРєРёР№, СЃ MTP-РґСЂР°С„С‚Р°РјРё) |
+| Prefill | **703 tok/s** (chunk 1024, CPU share РІРєР»СЋС‡С‘РЅ) |
+| Р§С‚РµРЅРёРµ РїСЂРѕРјРїС‚Р° 256K | ~6 РјРёРЅСѓС‚ |
+| РРіРѕР»РєР° РІ РїСЂРѕРјРїС‚Рµ 12.8K | РЅР°Р№РґРµРЅР° |
+| RAM | 51 РёР· 64 Р“РёР‘ |
+| VRAM | ~700 РњРёР‘ СЃРІРѕР±РѕРґРЅРѕ, 518-531 СЃР»РѕС‚ РєСЌС€Р° СЌРєСЃРїРµСЂС‚РѕРІ |
+| РњРѕРґРµР»СЊ РЅР° РґРёСЃРєРµ | Q5_K_M: 25.5 Р“РёР‘ trunk + 14.3 Р“РёР‘ n-gram С‚Р°Р±Р»РёС†Р° |
+| РћРґРЅРѕРІСЂРµРјРµРЅРЅРѕСЃС‚СЊ | 1 Р·Р°РїСЂРѕСЃ, РѕСЃС‚Р°Р»СЊРЅС‹Рµ РІ РѕС‡РµСЂРµРґРё |
 
-The same PC with a plain `Q6_K_XL` Unsloth build and no tuning gave 310-317 tok/s prefill.
-The two big wins are the **pagefile change** (chunk 512 → 1024: +71% prefill) and the **draft vocabulary**
-(+8% decode, more on Russian).
+РќР° С‚РѕРј Р¶Рµ РџРљ СЃР±РѕСЂРєР° Unsloth `Q6_K_XL` Р±РµР· С‚СЋРЅРёРЅРіР° РґР°РІР°Р»Р° 310-317 tok/s РЅР° prefill.
+Р”РІР° РіР»Р°РІРЅС‹С… РІС‹РёРіСЂС‹С€Р°: **pagefile** (chunk 512 в†’ 1024: +71% prefill) Рё **draft vocabulary**
+(+8% decode, РїРѕ СЂСѓСЃСЃРєРѕРјСѓ Р±РѕР»СЊС€Рµ).
 
-## Why this repo exists
+## Р—Р°С‡РµРј СЌС‚РѕС‚ СЂРµРїРѕР·РёС‚РѕСЂРёР№
 
-Strata 0.1.78 can run a Qwen4Exp GGUF that someone else quantized, but for the AtomicChat build the path is not
-one command. The published file is llama.cpp's layout: `block_count` 41 (40 trunk layers + an in-file MTP block in
-`blk.40`) and merged tensors (`attn_qkv_gate`, `ssm_beta_alpha`, `hc_*_down_inject`). Strata's `qwen4exp` engine
-wants the trunk alone with those tensors split. Its old packer also writes the MTP block as a 41st layer, and the
-engine then refuses the pack with:
+Strata 0.1.78 СѓРјРµРµС‚ Р·Р°РїСѓСЃРєР°С‚СЊ Qwen4Exp GGUF РѕС‚ СЃС‚РѕСЂРѕРЅРЅРёС… РєРІР°РЅС‚РѕРІР°С‚РµР»РµР№, РЅРѕ РґР»СЏ СЃР±РѕСЂРєРё AtomicChat СЌС‚Рѕ РЅРµ РѕРґРЅР° РєРѕРјР°РЅРґР°.
+РћРїСѓР±Р»РёРєРѕРІР°РЅРЅС‹Р№ С„Р°Р№Р» вЂ” СЂР°СЃРєР»Р°РґРєР° llama.cpp: `block_count` 41 (40 trunk-СЃР»РѕС‘РІ + РІСЃС‚СЂРѕРµРЅРЅС‹Р№ MTP-Р±Р»РѕРє РІ `blk.40`) Рё
+РѕР±СЉРµРґРёРЅС‘РЅРЅС‹Рµ С‚РµРЅР·РѕСЂС‹ (`attn_qkv_gate`, `ssm_beta_alpha`, `hc_*_down_inject`). Р”РІРёР¶РєСѓ `qwen4exp` РЅСѓР¶РµРЅ С‚РѕР»СЊРєРѕ trunk,
+Р° РѕР±СЉРµРґРёРЅС‘РЅРЅС‹Рµ С‚РµРЅР·РѕСЂС‹ вЂ” СЂР°Р·РґРµР»СЊРЅС‹Рµ. РЎС‚Р°СЂС‹Р№ СѓРїР°РєРѕРІС‰РёРє Рє С‚РѕРјСѓ Р¶Рµ РїРёС€РµС‚ MTP-Р±Р»РѕРє РєР°Рє 41-Р№ СЃР»РѕР№, Рё РґРІРёР¶РѕРє РѕС‚РєР°Р·С‹РІР°РµС‚СЃСЏ:
 
 ```
 native_experts.txt: a malformed line: 40 8 8 ...
 ```
 
-This repo does the conversion with the tools that ship inside a current Strata install
-(`qwen4_split_gguf.py`, `iq_pack.py`, `qwen4_mtp_rt.py`, `draft_vocab.py`) and hands you a run config and a profile.
+Р­С‚РѕС‚ СЂРµРїРѕР·РёС‚РѕСЂРёР№ РґРµР»Р°РµС‚ РїСЂРµРѕР±СЂР°Р·РѕРІР°РЅРёРµ РёРЅСЃС‚СЂСѓРјРµРЅС‚Р°РјРё, РєРѕС‚РѕСЂС‹Рµ СѓР¶Рµ Р»РµР¶Р°С‚ РІРЅСѓС‚СЂРё СЃРІРµР¶РµР№ СѓСЃС‚Р°РЅРѕРІРєРё Strata
+(`qwen4_split_gguf.py`, `iq_pack.py`, `qwen4_mtp_rt.py`, `draft_vocab.py`), Рё РѕС‚РґР°С‘С‚ РіРѕС‚РѕРІС‹Р№ run-РєРѕРЅС„РёРі Рё РїСЂРѕС„РёР»СЊ.
 
-## Requirements
+## РўСЂРµР±РѕРІР°РЅРёСЏ
 
-- Windows 10/11 x64, **NVIDIA RTX 5060 8 GB** (or any CUDA card with 8 GB and sm_75+), **64 GB RAM**,
-  ~140 GB free on the SSD where the model goes.
-- [Strata Terminal](https://github.com/Niko1221/Strata) installed:
+- Windows 10/11 x64, **NVIDIA RTX 5060 8 Р“Р‘** (РёР»Рё Р»СЋР±Р°СЏ CUDA-РєР°СЂС‚Р° 8 Р“Р‘, sm_75+), **64 Р“Р‘ RAM**,
+  ~140 Р“Р‘ СЃРІРѕР±РѕРґРЅРѕ РЅР° SSD, РєСѓРґР° РєР°С‡Р°РµС‚СЃСЏ РјРѕРґРµР»СЊ.
+- РЈСЃС‚Р°РЅРѕРІР»РµРЅРЅС‹Р№ [Strata Terminal](https://github.com/Niko1221/Strata):
   ```powershell
   irm https://github.com/Niko1221/Strata/releases/latest/download/install.ps1 | iex
   ```
-  Then run `strata update` once and open a new terminal.
-  Needed: Control **0.1.78+** (it has `qwen4_split_gguf.py` in `components\control\<ver>\tools`),
-  model engine **q4_lite 0.1.77+**, Terminal with its bundled Python.
-- Optional but recommended: a 16 GB pagefile (see step 1). Without it prefill is ~40% slower.
+  РџРѕС‚РѕРј РѕРґРёРЅ СЂР°Р· `strata update` Рё РѕС‚РєСЂС‹С‚СЊ РЅРѕРІС‹Р№ С‚РµСЂРјРёРЅР°Р».
+  РќСѓР¶РЅС‹: Control **0.1.78+** (РІ РЅС‘Рј РµСЃС‚СЊ `qwen4_split_gguf.py` РІ `components\control\<ver>\tools`),
+  РґРІРёР¶РѕРє РјРѕРґРµР»Рё **q4_lite 0.1.77+**, Terminal СЃРѕ РІСЃС‚СЂРѕРµРЅРЅС‹Рј Python.
+- РљСЂР°Р№РЅРµ Р¶РµР»Р°С‚РµР»СЊРЅРѕ: pagefile 16 Р“Р‘ (С€Р°Рі 1). Р‘РµР· РЅРµРіРѕ prefill РїСЂРёРјРµСЂРЅРѕ РЅР° 40% РјРµРґР»РµРЅРЅРµРµ.
 
-## Quick start
+## Р‘С‹СЃС‚СЂС‹Р№ СЃС‚Р°СЂС‚
 
 ```powershell
 git clone https://github.com/Stichmmax/strata-qwen4-rtx5060
 cd strata-qwen4-rtx5060
 
-# 1. pagefile 16 GB (reboot after this script)
+# 1. pagefile 16 Р“Р‘ (РїРѕСЃР»Рµ СЃРєСЂРёРїС‚Р° РїРµСЂРµР·Р°РіСЂСѓР·РєР°)
 powershell -ExecutionPolicy Bypass -File scripts\00-pagefile.ps1
 
-# 2. download Q5_K_M (43.65 GB, resumable, sha256 checked)
+# 2. СЃРєР°С‡Р°С‚СЊ Q5_K_M (43.65 Р“Р‘, СЃ РґРѕРєР°С‡РєРѕР№ Рё РїСЂРѕРІРµСЂРєРѕР№ sha256)
 powershell -ExecutionPolicy Bypass -File scripts\01-download.ps1 -Quant Q5_K_M -Dest C:\Strata-data\models\atomic-qwen4
 
-# 3. split trunk, build pack, build MTP drafter and draft vocabulary
+# 3. trunk, pack, MTP-РґСЂР°С„С‚РµСЂ Рё draft vocabulary
 powershell -ExecutionPolicy Bypass -File scripts\02-prepare.ps1 -ModelDir C:\Strata-data\models\atomic-qwen4
 
-# 4. write the run config and the profile
-powershell -ExecutionPolicy Bypass -File scripts\03-install-config.ps1 -ModelDir C:\Strata-data\models\atomic-qwen4 -ApiKey "sk-strata-your-own-key"
+# 4. run-РєРѕРЅС„РёРі Рё РїСЂРѕС„РёР»СЊ
+powershell -ExecutionPolicy Bypass -File scripts\03-install-config.ps1 -ModelDir C:\Strata-data\models\atomic-qwen4 -ApiKey "sk-strata-РІР°С€-РєР»СЋС‡"
 
-# 5. serve
+# 5. Р·Р°РїСѓСЃРє
 strata serve --profile atomic-q5km
 ```
 
-Then open `http://127.0.0.1:8080/` or point your agent at `http://<lan-ip>:8080/v1`.
+Р”Р°Р»СЊС€Рµ: `http://127.0.0.1:8080/` РІ Р±СЂР°СѓР·РµСЂРµ, РёР»Рё Р°РіРµРЅС‚ РЅР° `http://<ip-РІ-Р»РѕРєР°Р»РєРµ>:8080/v1`.
 
-## The five settings that matter
+## РџСЏС‚СЊ РЅР°СЃС‚СЂРѕРµРє, РєРѕС‚РѕСЂС‹Рµ СЂРµС€Р°СЋС‚
 
-1. **Pagefile 16 GB** on the SSD. Commit limit 68 → 80 GiB. The engine then picks prompt chunk 1024 instead of 512
-   and arms the CPU prefill share: prefill 412 → 703 tok/s.
-2. **`STRATA_PREFILL_CPU_SHARE=1`** (and the rest of `env` in the config example): the idle CPU takes experts the GPU
-   would otherwise stream over PCIe 4.0 x8.
-3. **Trunk view GGUF**, not the published file: `qwen4_split_gguf.py` → 40 layers, merged tensors split.
-4. **Pack built with the current `iq_pack.py`** from Control 0.1.78 (`--compat-bf16`). An older packer from the
-   Terminal 0.1.55 tree produces the malformed-41-layer pack.
-5. **Draft vocabulary** (`draft_vocab.bin`, English/code + Cyrillic = 58 963 ids): the MTP drafter proposes only from
-   that subset, so drafting is faster and accepts more: +8% decode measured, and Russian is the fastest language here.
+1. **Pagefile 16 Р“Р‘** РЅР° SSD. Commit limit 68 в†’ 80 Р“РёР‘. Р”РІРёР¶РѕРє СЃР°Рј Р±РµСЂС‘С‚ chunk 1024 РІРјРµСЃС‚Рѕ 512 Рё РІРєР»СЋС‡Р°РµС‚
+   CPU prefill share: prefill 412 в†’ 703 tok/s.
+2. **`STRATA_PREFILL_CPU_SHARE=1`** Рё РѕСЃС‚Р°Р»СЊРЅРѕР№ `env` РёР· РїСЂРёРјРµСЂР° РєРѕРЅС„РёРіР°: СЃРІРѕР±РѕРґРЅС‹Р№ CPU Р·Р°Р±РёСЂР°РµС‚ СЌРєСЃРїРµСЂС‚РѕРІ,
+   РєРѕС‚РѕСЂС‹С… GPU РёРЅР°С‡Рµ С‚СЏРЅСѓР» Р±С‹ РїРѕ PCIe 4.0 x8.
+3. **Trunk-РІРёРґ GGUF**, Р° РЅРµ РѕРїСѓР±Р»РёРєРѕРІР°РЅРЅС‹Р№ С„Р°Р№Р»: `qwen4_split_gguf.py` в†’ 40 СЃР»РѕС‘РІ, merged-С‚РµРЅР·РѕСЂС‹ СЂР°Р·РґРµР»РµРЅС‹.
+4. **Pack, СЃРѕР±СЂР°РЅРЅС‹Р№ С‚РµРєСѓС‰РёРј `iq_pack.py`** РёР· Control 0.1.78 (`--compat-bf16`). РЎС‚Р°СЂС‹Р№ СѓРїР°РєРѕРІС‰РёРє РёР· Terminal 0.1.55
+   РґРµР»Р°РµС‚ С‚РѕС‚ СЃР°РјС‹Р№ В«malformedВ» pack СЃ 41 СЃР»РѕРµРј.
+5. **Draft vocabulary** (`draft_vocab.bin`, Р°РЅРіР»РёР№СЃРєРёР№/РєРѕРґ + РєРёСЂРёР»Р»РёС†Р° = 58 963 id): MTP-РґСЂР°С„С‚РµСЂ РїСЂРµРґР»Р°РіР°РµС‚ С‚РѕР»СЊРєРѕ РёР·
+   СЌС‚РѕРіРѕ РїРѕРґРјРЅРѕР¶РµСЃС‚РІР°, РїРѕСЌС‚РѕРјСѓ РґСЂР°С„С‚РёС‚ Р±С‹СЃС‚СЂРµРµ Рё С‡Р°С‰Рµ: +8% decode, Р° СЂСѓСЃСЃРєРёР№ С‚СѓС‚ СЃР°РјС‹Р№ Р±С‹СЃС‚СЂС‹Р№ СЏР·С‹Рє.
 
-## Files
+## Р¤Р°Р№Р»С‹
 
 ```
-README.md / README.ru.md          this text, English / Russian
-LICENSE                           MIT for the scripts and docs
-configs/strata-atomic-qwen4-q5km.example.json   the run config Strata reads
-docs/MEASUREMENTS.md              all measured numbers and how they were taken
-docs/TROUBLESHOOTING.md           the errors that actually happened, and their fixes
-docs/LANGUAGES.md                 decode speed per language and how to change the draft subset
-scripts/00-pagefile.ps1           pagefile 16384/16384 on C:
-scripts/01-download.ps1           resumable parallel download + sha256
-scripts/02-prepare.ps1            trunk, pack, tokenizer, MTP drafter, draft vocab
-scripts/03-install-config.ps1     run config + `strata profile create`
+README.md / README.ru.md          СЌС‚РѕС‚ С‚РµРєСЃС‚, Р°РЅРіР»РёР№СЃРєРёР№ / СЂСѓСЃСЃРєРёР№
+LICENSE                           MIT РґР»СЏ СЃРєСЂРёРїС‚РѕРІ Рё РґРѕРєСѓРјРµРЅС‚Р°С†РёРё
+configs/strata-atomic-qwen4-q5km.example.json   run-РєРѕРЅС„РёРі, РєРѕС‚РѕСЂС‹Р№ С‡РёС‚Р°РµС‚ Strata
+docs/MEASUREMENTS.md              РІСЃРµ Р·Р°РјРµСЂС‹ Рё РєР°Рє РѕРЅРё СЃРЅСЏС‚С‹
+docs/TROUBLESHOOTING.md           РѕС€РёР±РєРё, РєРѕС‚РѕСЂС‹Рµ СЂРµР°Р»СЊРЅРѕ Р±С‹Р»Рё, Рё РёС… Р»РµС‡РµРЅРёРµ
+docs/LANGUAGES.md                 СЃРєРѕСЂРѕСЃС‚СЊ decode РїРѕ СЏР·С‹РєР°Рј Рё РєР°Рє РїРѕРјРµРЅСЏС‚СЊ РїРѕРґРјРЅРѕР¶РµСЃС‚РІРѕ
+scripts/00-pagefile.ps1           pagefile 16384/16384 РЅР° C:
+scripts/01-download.ps1           РїР°СЂР°Р»Р»РµР»СЊРЅР°СЏ РґРѕРєР°С‡РєР° + sha256
+scripts/02-prepare.ps1            trunk, pack, tokenizer, MTP-РґСЂР°С„С‚РµСЂ, draft vocab
+scripts/03-install-config.ps1     run-РєРѕРЅС„РёРі + `strata profile create`
 ```
 
-## Using the model from your agents
+## РљР°Рє РїРѕР»СЊР·РѕРІР°С‚СЊСЃСЏ РёР· Р°РіРµРЅС‚РѕРІ
 
-- OpenAI-compatible: `POST /v1/chat/completions`, Anthropic: `POST /v1/messages`, Responses API: `POST /v1/responses`.
-- Model name: `qwen4-35b-a3b-uncensored-q5km` (it is whatever `model_name` says in the config).
-- Send `Authorization: Bearer <your key>`.
-- For fast chat answers add `"reasoning_effort": "off"` to the request; the model then answers without a long
-  thinking block. For coding agents keep the config's `high`.
-- Context is per conversation (262 144). Long agent runs are fine; the first turn of a 100K prompt costs ~2-3 minutes
-  of reading, later turns resume from the prompt cache in milliseconds.
-- One request at a time. If you need several agents at once, set `"parallel": 2` in the config (about 30% more total
-  tokens, 10-15% less per request) and expect RAM pressure: 2 slots at 262K need ~5.2 GiB of pinned KV.
+- OpenAI-СЃРѕРІРјРµСЃС‚РёРјС‹Р№ `POST /v1/chat/completions`, Anthropic `POST /v1/messages`, Responses `POST /v1/responses`.
+- РРјСЏ РјРѕРґРµР»Рё: `qwen4-35b-a3b-uncensored-q5km` (СЂРѕРІРЅРѕ С‚Рѕ, С‡С‚Рѕ РІ `model_name` РєРѕРЅС„РёРіР°).
+- Р—Р°РіРѕР»РѕРІРѕРє `Authorization: Bearer <РІР°С€ РєР»СЋС‡>`.
+- Р”Р»СЏ Р±С‹СЃС‚СЂС‹С… РѕС‚РІРµС‚РѕРІ РІ С‡Р°С‚Рµ РґРѕР±Р°РІР»СЏР№С‚Рµ РІ Р·Р°РїСЂРѕСЃ `"reasoning_effort": "off"` вЂ” РјРѕРґРµР»СЊ РѕС‚РІРµС‡Р°РµС‚ Р±РµР· РґР»РёРЅРЅРѕРіРѕ Р±Р»РѕРєР°
+  СЂР°Р·РјС‹С€Р»РµРЅРёР№. Р”Р»СЏ РєРѕРґРёРЅРі-Р°РіРµРЅС‚РѕРІ РѕСЃС‚Р°РІР»СЏР№С‚Рµ `high` РёР· РєРѕРЅС„РёРіР°.
+- РљРѕРЅС‚РµРєСЃС‚ РЅР° Р±РµСЃРµРґСѓ (262 144). Р”Р»РёРЅРЅС‹Рµ Р°РіРµРЅС‚РЅС‹Рµ СЃРµСЃСЃРёРё РЅРѕСЂРјР°Р»СЊРЅРѕ: РїРµСЂРІС‹Р№ С…РѕРґ СЃ РїСЂРѕРјРїС‚РѕРј 100K С‡РёС‚Р°РµС‚СЃСЏ 2-3 РјРёРЅСѓС‚С‹,
+  СЃР»РµРґСѓСЋС‰РёРµ С…РѕРґС‹ РїРѕРґРЅРёРјР°СЋС‚СЃСЏ РёР· РєСЌС€Р° РїСЂРѕРјРїС‚Р° Р·Р° РјРёР»Р»РёСЃРµРєСѓРЅРґС‹.
+- РћРґРёРЅ Р·Р°РїСЂРѕСЃ Р·Р° СЂР°Р·. РќСѓР¶РЅС‹ РЅРµСЃРєРѕР»СЊРєРѕ Р°РіРµРЅС‚РѕРІ РѕРґРЅРѕРІСЂРµРјРµРЅРЅРѕ вЂ” `"parallel": 2` РІ РєРѕРЅС„РёРіРµ (РїСЂРёРјРµСЂРЅРѕ +30% СЃСѓРјРјР°СЂРЅРѕ,
+  -10-15% РєР°Р¶РґРѕРјСѓ) Рё СѓС‡С‚РёС‚Рµ RAM: 2 СЃР»РѕС‚Р° РїРѕ 262K С‚СЂРµР±СѓСЋС‚ ~5.2 Р“РёР‘ pinned KV.
 
-## Honest limits of this hardware
+## Р§РµСЃС‚РЅС‹Рµ РїСЂРµРґРµР»С‹ СЌС‚РѕРіРѕ Р¶РµР»РµР·Р°
 
-- Decode is CPU-bound: 73% of a token's time is expert weights read on the CPU out of RAM (~36 GB/s of the ~40 GB/s
-  your 4x DDR4-3200 sticks can do). The GPU only holds 518-531 of 10 240 experts (5%).
-- Prefill is PCIe-bound: chunk 1024 re-reads every expert per chunk over PCIe 4.0 x8 (14.1 GB/s measured).
-- A Q4/IQ4 quant of the same model would give roughly +20-25% decode and +25-35% prefill; README of the download
-  script lists the sizes. Q5_K_M was chosen for quality.
-- 500K context and several concurrent users do not fit in 64 GB with this model. 262K x 1 is the sweet spot.
+- Decode СѓРїРёСЂР°РµС‚СЃСЏ РІ CPU: 73% РІСЂРµРјРµРЅРё С‚РѕРєРµРЅР° вЂ” С‡С‚РµРЅРёРµ РІРµСЃРѕРІ СЌРєСЃРїРµСЂС‚РѕРІ РЅР° CPU РёР· RAM (~36 Р“Р‘/СЃ РёР· ~40 Р“Р‘/СЃ,
+  РєРѕС‚РѕСЂС‹Рµ РґР°СЋС‚ 4 РїР»Р°РЅРєРё DDR4-3200). РќР° GPU РїРѕРјРµС‰Р°РµС‚СЃСЏ 518-531 СЌРєСЃРїРµСЂС‚ РёР· 10 240 (5%).
+- Prefill СѓРїРёСЂР°РµС‚СЃСЏ РІ PCIe: chunk 1024 Р·Р°РЅРѕРІРѕ С‡РёС‚Р°РµС‚ РІСЃРµС… СЌРєСЃРїРµСЂС‚РѕРІ С‡РµСЂРµР· PCIe 4.0 x8 (Р·Р°РјРµСЂРµРЅРѕ 14.1 Р“Р‘/СЃ).
+- РљРІР°РЅС‚ Q4/IQ4 С‚РѕР№ Р¶Рµ РјРѕРґРµР»Рё РґР°Р» Р±С‹ РїСЂРёРјРµСЂРЅРѕ +20-25% decode Рё +25-35% prefill; СЂР°Р·РјРµСЂС‹ РµСЃС‚СЊ РІ README СЃРєСЂРёРїС‚Р°
+  Р·Р°РіСЂСѓР·РєРё. Q5_K_M РІС‹Р±СЂР°РЅ Р·Р° РєР°С‡РµСЃС‚РІРѕ.
+- 500K РєРѕРЅС‚РµРєСЃС‚Р° Рё РЅРµСЃРєРѕР»СЊРєРѕ РѕРґРЅРѕРІСЂРµРјРµРЅРЅС‹С… РїРѕР»СЊР·РѕРІР°С‚РµР»РµР№ РІ 64 Р“Р‘ СЃ СЌС‚РѕР№ РјРѕРґРµР»СЊСЋ РЅРµ РІР»РµР·Р°СЋС‚. 262K x 1 вЂ” РѕРїС‚РёРјСѓРј.
 
-## Credits
+## Р‘Р»Р°РіРѕРґР°СЂРЅРѕСЃС‚Рё
 
-- [Strata](https://github.com/Niko1221/Strata) (Niko1221) - the engine, server, terminal and the conversion tools.
-- [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) - base model (Apache-2.0).
-- [AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF) -
-  abliterated quants (Apache-2.0).
+- [Strata](https://github.com/Niko1221/Strata) (Niko1221) вЂ” РґРІРёР¶РѕРє, СЃРµСЂРІРµСЂ, С‚РµСЂРјРёРЅР°Р» Рё РёРЅСЃС‚СЂСѓРјРµРЅС‚С‹ РєРѕРЅРІРµСЂС‚Р°С†РёРё.
+- [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) вЂ” Р±Р°Р·РѕРІР°СЏ РјРѕРґРµР»СЊ (Apache-2.0).
+- [AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF) вЂ”
+  abliterated-РєРІР°РЅС‚С‹ (Apache-2.0).
 
-MIT for this repo's own files. The model keeps its own licenses.
+MIT РґР»СЏ С„Р°Р№Р»РѕРІ СЌС‚РѕРіРѕ СЂРµРїРѕР·РёС‚РѕСЂРёСЏ. РЈ РјРѕРґРµР»Рё СЃРІРѕРё Р»РёС†РµРЅР·РёРё.
+
