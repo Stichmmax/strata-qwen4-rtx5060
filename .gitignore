@@ -2,3 +2,4 @@
 *.log
 parts-*/
 *.part
+__pycache__/

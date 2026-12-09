@@ -11,21 +11,23 @@
 
 ## Что получается (замерено на этом ПК)
 
+Полный отчёт с методикой: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
 | Метрика | Значение |
 |---|---|
 | Контекст | **262 144 токена** (native, без rope scaling) |
-| Decode, один запрос | **58-66 tok/s** (английский/русский, с MTP-драфтами) |
-| Prefill | **703 tok/s** (chunk 1024, CPU share включён) |
-| Чтение промпта 256K | ~6 минут |
-| Иголка в промпте 12.8K | найдена |
+| Decode, один запрос | **62-67 tok/s** (160 токенов, медиана из 3) |
+| Prefill | **554-869 tok/s** в зависимости от размера промпта |
+| Время до первого токена | 1.9 с на 1K, 10.9 с на 8K, 34 с на 32K, 138 с на 117K |
+| Чтение промпта 256K | ~5.2 минуты (экстраполяция) |
+| Иголка в промпте 29K | найдена, точный ответ |
 | RAM | 51 из 64 ГиБ |
-| VRAM | ~700 МиБ свободно, 518-531 слот кэша экспертов |
+| VRAM | ~700 МиБ свободно, 550 слотов кэша экспертов |
 | Модель на диске | Q5_K_M: 25.5 ГиБ trunk + 14.3 ГиБ n-gram таблица |
 | Одновременность | 1 запрос, остальные в очереди |
 
 На том же ПК сборка Unsloth `Q6_K_XL` без тюнинга давала 310-317 tok/s на prefill.
-Два главных выигрыша: **pagefile** (chunk 512 → 1024: +71% prefill) и **draft vocabulary**
-(+8% decode, по русскому больше).
+Главный выигрыш — **pagefile и CPU prefill share** (chunk 512 → 1024: prefill 412 → 703 tok/s).
 
 ## Зачем этот репозиторий
 
@@ -66,7 +68,7 @@ powershell -ExecutionPolicy Bypass -File scripts\00-pagefile.ps1
 # 2. скачать Q5_K_M (43.65 ГБ, с докачкой и проверкой sha256)
 powershell -ExecutionPolicy Bypass -File scripts\01-download.ps1 -Quant Q5_K_M -Dest C:\Strata-data\models\atomic-qwen4
 
-# 3. trunk, pack, MTP-драфтер и draft vocabulary
+# 3. trunk, pack, MTP-драфтер
 powershell -ExecutionPolicy Bypass -File scripts\02-prepare.ps1 -ModelDir C:\Strata-data\models\atomic-qwen4
 
 # 4. run-конфиг и профиль
@@ -87,8 +89,10 @@ strata serve --profile atomic-q5km
 3. **Trunk-вид GGUF**, а не опубликованный файл: `qwen4_split_gguf.py` → 40 слоёв, merged-тензоры разделены.
 4. **Pack, собранный текущим `iq_pack.py`** из Control 0.1.78 (`--compat-bf16`). Старый упаковщик из Terminal 0.1.55
    делает тот самый «malformed» pack с 41 слоем.
-5. **Draft vocabulary** (`draft_vocab.bin`, английский/код + кириллица = 58 963 id): MTP-драфтер предлагает только из
-   этого подмножества, поэтому драфтит быстрее и чаще: +8% decode, а русский тут самый быстрый язык.
+5. **Draft vocabulary держим выключенным.** Подмножество (английский/код + кириллица, 58 963 id) даёт +8% decode,
+   но отъедает ~130 МиБ VRAM, кэш экспертов падает 550 → 420 слотов, а prompt chunk срезается 1024 → 256:
+   prefill падает 703 → 176 tok/s. Для агентов это плохой размен. Замеры: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+   Включается флагом `-DraftVocab` у `scripts\02-prepare.ps1`, если нужен только короткий чат.
 
 ## Файлы
 
@@ -97,12 +101,14 @@ README.md (этот текст, русский)
 README.en.md (английский)
 LICENSE                           MIT для скриптов и документации
 configs/strata-atomic-qwen4-q5km.example.json   run-конфиг, который читает Strata
+bench/bench_qwen4.py              воспроизводимый бенчмарк через API
+docs/BENCHMARK.md                 замеры этого ПК: decode, prefill, TTFT, длинный контекст
 docs/MEASUREMENTS.md              все замеры и как они сняты
 docs/TROUBLESHOOTING.md           ошибки, которые реально были, и их лечение
-docs/LANGUAGES.md                 скорость decode по языкам и как поменять подмножество
+docs/LANGUAGES.md                 скорость decode по языкам и про draft vocab
 scripts/00-pagefile.ps1           pagefile 16384/16384 на C:
 scripts/01-download.ps1           параллельная докачка + sha256
-scripts/02-prepare.ps1            trunk, pack, tokenizer, MTP-драфтер, draft vocab
+scripts/02-prepare.ps1            trunk, pack, tokenizer, MTP-драфтер
 scripts/03-install-config.ps1     run-конфиг + `strata profile create`
 ```
 

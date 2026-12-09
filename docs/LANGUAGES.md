@@ -1,43 +1,56 @@
-# Decode speed per language, and how to change the draft subset
+# Decode speed per language, and the draft-vocabulary trade-off
 
-The MTP drafter guesses tokens before the main model checks them. It guesses **only from the token subset in
-`mtp-rt-atomic/draft_vocab.bin`**; a token outside the subset can never be drafted. A smaller subset makes the
-draft head cheaper; a subset without the script you write in makes drafting useless.
+The MTP drafter guesses tokens before the main model checks them. Without a `draft_vocab.bin` it guesses over the
+full 248 320-token vocabulary; with one, only over the listed subset. A subset makes the draft head cheaper and
+accepts more drafts, **but on this 8 GB card it costs VRAM that the expert cache needs** — measured trade-off below.
 
-This repo builds the subset as **English/code (40 525 ids) + Cyrillic (18 438 ids) = 58 963 ids**.
+## What is measured with the recommended config (no subset)
 
-## Measured on the reference PC (greedy, 160 tokens)
+From [BENCHMARK.md](BENCHMARK.md), greedy, 160 tokens, median of 3:
 
-| Language | tok/s | Draft acceptance |
+| Case | tok/s | draft acceptance |
 |---|---:|---:|
-| Russian | 62.1-66.0 | 76-79% |
-| English / code | 48.8-62.3 | 57-76% |
-| Chinese | 39.9-50.1 | mostly none (CJK not in the subset) |
+| English essay | 66.6 | ~70% |
+| Russian essay | 64.6 | ~76% |
+| Python code + explanation | 61.9 | ~65-75% |
 
-The spread inside one language is larger than between languages: template-like text and repeated phrases accept
-more drafts. Code with long identifiers is closer to the lower English numbers.
+Language matters less than the text itself: template-like prose drafts better than code with long identifiers.
 
-## Add or replace scripts
+## The subset trade-off (measured on the same PC)
+
+An English/code + Cyrillic subset (`draft_vocab.bin`, 58 963 ids) was built and tested:
+
+| | without subset | with subset |
+|---|---:|---:|
+| Draft acceptance | 70% | 76% |
+| Decode, English 160 tokens | 57.7 tok/s | 62.1 tok/s |
+| Decode, Russian 160 tokens | ~62-66 tok/s | 64.9-66.0 tok/s |
+| Draft-head VRAM | 7 MiB | ~130 MiB |
+| Expert cache | 550 slots | 420 slots |
+| Prompt chunk | **1024 tokens** | **256 tokens** |
+| Prefill on a 12.8K prompt | 703 tok/s | **176 tok/s** |
+
++8% decode for a 4x slower prefill is a bad trade for agent work (a 256K prompt would read in ~25 minutes instead
+of ~5), so the subset is **off by default** in `scripts\02-prepare.ps1`, and the builder needs `-DraftVocab`.
+
+## Building the subset anyway (short chats)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\02-prepare.ps1 -ModelDir C:\Strata-data\models\atomic-qwen4 -DraftVocab
+```
+
+To add Chinese/Japanese/Korean instead (or as well):
 
 ```powershell
 $t = "$env:LOCALAPPDATA\Strata\components\control\<latest>\tools"
 $py = "$env:LOCALAPPDATA\Strata\terminal\current\python\python.exe"
-
-# English/code + Cyrillic + Chinese/Japanese/Korean (about 124 700 ids)
 & $py "$t\draft_vocab.py" --gguf C:\Strata-data\models\atomic-qwen4\trunk40-Q5_K_M.gguf `
     --base "$env:LOCALAPPDATA\Strata\terminal\current\data\draft_vocab_en.bin" `
     --add cyrillic,cjk --out C:\Strata-data\models\atomic-qwen4\mtp-rt-atomic\draft_vocab.bin
 ```
 
-For a language in Latin letters (French, German, Spanish...) add a corpus instead of a script:
-
-```powershell
-& $py "$t\draft_vocab.py" --gguf <trunk40.gguf> --base <data\draft_vocab_en.bin> `
-    --corpus fr1.txt fr2.txt --coverage 0.99 --out <mtp-rt-atomic>\draft_vocab.bin
-```
-
-Restart the server after changing the file (`Ctrl+C`, then `strata serve --profile atomic-q5km`).
-Bigger subsets draft in more languages but the head is slower; 58-125K ids is the useful range.
+For a language in Latin letters (French, German, Spanish...) add a corpus with `--corpus fr1.txt fr2.txt`.
+Restart the server after changing the file. Delete `draft_vocab.bin` to go back to the faster prefill.
 
 ## Perceived speed is usually thinking, not tok/s
 

@@ -3,13 +3,16 @@
 #   2. pack             (iq_pack.py --compat-bf16, from Control 0.1.78+)
 #   3. tokenizer        (inside the pack)
 #   4. MTP drafter      (mtp-rt-atomic, from the in-file blk.40)
-#   5. draft vocabulary (English/code + Cyrillic; -AddCjk adds Chinese/Japanese/Korean)
+#   5. draft vocabulary (OFF by default: -DraftVocab turns it on. Measured: +8% decode, but it costs ~130 MiB of
+#      VRAM, the expert cache drops 550 -> 420 slots and the engine cuts the prompt chunk 1024 -> 256 tokens,
+#      so prefill falls 703 -> 176 tok/s. See docs/BENCHMARK.md.)
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\02-prepare.ps1 -ModelDir C:\Strata-data\models\atomic-qwen4
 param(
     [string]$ModelDir = 'C:\Strata-data\models\atomic-qwen4',
     [string]$DataDir = 'C:\Strata-data',
     [string]$DraftAdd = 'cyrillic',
+    [switch]$DraftVocab,
     [switch]$AddCjk,
     [switch]$RemoveSourceShard
 )
@@ -83,15 +86,20 @@ if ((Test-Path (Join-Path $mtp 'experts.bin')) -and (Test-Path (Join-Path $mtp '
         (Join-Path $controlTools 'qwen4_mtp_rt.py'), '--gguf', $shard1.FullName, '--out', $mtp)
 }
 
-# ---- 5. draft vocabulary
-$baseSubset = Join-Path $terminal 'data\draft_vocab_en.bin'
-if (-not (Test-Path $baseSubset)) { $baseSubset = Join-Path $terminal 'data\draft_vocab.bin' }
-if (Test-Path $baseSubset) {
-    Run "build the draft vocabulary (base + $DraftAdd)" @(
-        (Join-Path $controlTools 'draft_vocab.py'), '--gguf', $trunk, '--base', $baseSubset,
-        '--add', $DraftAdd, '--out', (Join-Path $mtp 'draft_vocab.bin'))
+# ---- 5. draft vocabulary (opt-in)
+if ($DraftVocab) {
+    $baseSubset = Join-Path $terminal 'data\draft_vocab_en.bin'
+    if (-not (Test-Path $baseSubset)) { $baseSubset = Join-Path $terminal 'data\draft_vocab.bin' }
+    if (Test-Path $baseSubset) {
+        Run "build the draft vocabulary (base + $DraftAdd)" @(
+            (Join-Path $controlTools 'draft_vocab.py'), '--gguf', $trunk, '--base', $baseSubset,
+            '--add', $DraftAdd, '--out', (Join-Path $mtp 'draft_vocab.bin'))
+        Write-Host 'WARN: the subset costs VRAM and cuts the prompt chunk (prefill 703 -> 176 tok/s). docs\BENCHMARK.md'
+    } else {
+        Write-Host 'WARN: no shipped draft subset found; skipping'
+    }
 } else {
-    Write-Host 'WARN: no shipped draft subset found, the drafter will use the full vocabulary (slower)'
+    Write-Host 'draft vocabulary: off (recommended). Use -DraftVocab for +8% decode at a large prefill cost.'
 }
 
 # ---- optional cleanup

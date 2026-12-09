@@ -11,21 +11,23 @@ Everything here was tested on that exact PC. Numbers are from that run, not from
 
 ## What you get (measured on this PC)
 
+Full report with the method: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
 | Metric | Value |
 |---|---|
 | Context window | **262 144 tokens** (native, no rope scaling) |
-| Decode, one request | **58-66 tok/s** (English/Russian, MTP drafts on) |
-| Prefill | **703 tok/s** (chunk 1024, CPU share on) |
-| 256K prompt read | ~6 minutes |
-| Needle in a 12.8K prompt | found |
+| Decode, one request | **62-67 tok/s** (160 tokens, median of 3) |
+| Prefill | **554-869 tok/s** depending on prompt size |
+| Time to first token | 1.9 s at 1K, 10.9 s at 8K, 34 s at 32K, 138 s at 117K |
+| 256K prompt read | ~5.2 minutes (extrapolated) |
+| Needle in a 29K prompt | found, exact answer |
 | RAM used | 51 of 64 GiB |
-| VRAM | ~700 MiB free, 518-531 expert-cache slots |
+| VRAM | ~700 MiB free, 550 expert-cache slots |
 | Model on disk | Q5_K_M: 25.5 GiB trunk + 14.3 GiB n-gram table |
 | Concurrency | 1 request at a time (more queue up) |
 
 The same PC with a plain `Q6_K_XL` Unsloth build and no tuning gave 310-317 tok/s prefill.
-The two big wins are the **pagefile change** (chunk 512 → 1024: +71% prefill) and the **draft vocabulary**
-(+8% decode, more on Russian).
+The big win is the **pagefile and the CPU prefill share** (chunk 512 → 1024: prefill 412 → 703 tok/s).
 
 ## Why this repo exists
 
@@ -67,7 +69,7 @@ powershell -ExecutionPolicy Bypass -File scripts\00-pagefile.ps1
 # 2. download Q5_K_M (43.65 GB, resumable, sha256 checked)
 powershell -ExecutionPolicy Bypass -File scripts\01-download.ps1 -Quant Q5_K_M -Dest C:\Strata-data\models\atomic-qwen4
 
-# 3. split trunk, build pack, build MTP drafter and draft vocabulary
+# 3. split trunk, build pack, build the MTP drafter
 powershell -ExecutionPolicy Bypass -File scripts\02-prepare.ps1 -ModelDir C:\Strata-data\models\atomic-qwen4
 
 # 4. write the run config and the profile
@@ -88,8 +90,10 @@ Then open `http://127.0.0.1:8080/` or point your agent at `http://<lan-ip>:8080/
 3. **Trunk view GGUF**, not the published file: `qwen4_split_gguf.py` → 40 layers, merged tensors split.
 4. **Pack built with the current `iq_pack.py`** from Control 0.1.78 (`--compat-bf16`). An older packer from the
    Terminal 0.1.55 tree produces the malformed-41-layer pack.
-5. **Draft vocabulary** (`draft_vocab.bin`, English/code + Cyrillic = 58 963 ids): the MTP drafter proposes only from
-   that subset, so drafting is faster and accepts more: +8% decode measured, and Russian is the fastest language here.
+5. **Draft vocabulary stays off.** The subset (English/code + Cyrillic, 58 963 ids) gives +8% decode but costs
+   ~130 MiB of draft-head VRAM: the expert cache falls 550 → 420 slots and the engine cuts the prompt chunk
+   1024 → 256, so prefill falls 703 → 176 tok/s. A bad trade for agent work. Measurements: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+   `scripts\02-prepare.ps1 -DraftVocab` builds it if you only need short chats.
 
 ## Files
 
@@ -97,12 +101,14 @@ Then open `http://127.0.0.1:8080/` or point your agent at `http://<lan-ip>:8080/
 README.md (Russian) / README.en.md (this text, English)
 LICENSE                           MIT for the scripts and docs
 configs/strata-atomic-qwen4-q5km.example.json   the run config Strata reads
+bench/bench_qwen4.py              reproducible benchmark through the API
+docs/BENCHMARK.md                 this PC's numbers: decode, prefill, TTFT, long context
 docs/MEASUREMENTS.md              all measured numbers and how they were taken
 docs/TROUBLESHOOTING.md           the errors that actually happened, and their fixes
-docs/LANGUAGES.md                 decode speed per language and how to change the draft subset
+docs/LANGUAGES.md                 decode speed per language and about the draft subset
 scripts/00-pagefile.ps1           pagefile 16384/16384 on C:
 scripts/01-download.ps1           resumable parallel download + sha256
-scripts/02-prepare.ps1            trunk, pack, tokenizer, MTP drafter, draft vocab
+scripts/02-prepare.ps1            trunk, pack, tokenizer, MTP drafter
 scripts/03-install-config.ps1     run config + `strata profile create`
 ```
 
