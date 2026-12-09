@@ -1,6 +1,6 @@
-﻿# Strata + Qwen4-35B-A3B Uncensored on an 8 GB RTX 5060 / 64 GB RAM PC
+# Strata + Qwen4-35B-A3B Uncensored on an 8 GB RTX 5060 / 64 GB RAM PC
 
-[Р СѓСЃСЃРєР°СЏ РІРµСЂСЃРёСЏ](README.md)
+[Русская версия](README.md)
 
 A working, measured setup for running **Qwen4-35B-A3B Uncensored** (AtomicChat GGUF) on
 [Strata](https://github.com/Niko1221/Strata) on a mid-range PC: **RTX 5060 8 GB, 64 GB DDR4, Ryzen 7 5700X3D**.
@@ -24,7 +24,7 @@ Everything here was tested on that exact PC. Numbers are from that run, not from
 | Concurrency | 1 request at a time (more queue up) |
 
 The same PC with a plain `Q6_K_XL` Unsloth build and no tuning gave 310-317 tok/s prefill.
-The two big wins are the **pagefile change** (chunk 512 в†’ 1024: +71% prefill) and the **draft vocabulary**
+The two big wins are the **pagefile change** (chunk 512 → 1024: +71% prefill) and the **draft vocabulary**
 (+8% decode, more on Russian).
 
 ## Why this repo exists
@@ -81,11 +81,11 @@ Then open `http://127.0.0.1:8080/` or point your agent at `http://<lan-ip>:8080/
 
 ## The five settings that matter
 
-1. **Pagefile 16 GB** on the SSD. Commit limit 68 в†’ 80 GiB. The engine then picks prompt chunk 1024 instead of 512
-   and arms the CPU prefill share: prefill 412 в†’ 703 tok/s.
+1. **Pagefile 16 GB** on the SSD. Commit limit 68 → 80 GiB. The engine then picks prompt chunk 1024 instead of 512
+   and arms the CPU prefill share: prefill 412 → 703 tok/s.
 2. **`STRATA_PREFILL_CPU_SHARE=1`** (and the rest of `env` in the config example): the idle CPU takes experts the GPU
    would otherwise stream over PCIe 4.0 x8.
-3. **Trunk view GGUF**, not the published file: `qwen4_split_gguf.py` в†’ 40 layers, merged tensors split.
+3. **Trunk view GGUF**, not the published file: `qwen4_split_gguf.py` → 40 layers, merged tensors split.
 4. **Pack built with the current `iq_pack.py`** from Control 0.1.78 (`--compat-bf16`). An older packer from the
    Terminal 0.1.55 tree produces the malformed-41-layer pack.
 5. **Draft vocabulary** (`draft_vocab.bin`, English/code + Cyrillic = 58 963 ids): the MTP drafter proposes only from
