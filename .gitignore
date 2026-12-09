@@ -1,0 +1,4 @@
+# local artifacts people generate while following the docs
+*.log
+parts-*/
+*.part
