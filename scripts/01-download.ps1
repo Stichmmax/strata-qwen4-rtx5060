@@ -44,8 +44,8 @@ foreach ($file in $layout.files) {
     $dest = Join-Path $Out $name
     if ((Test-Path $dest) -and ((Get-Item $dest).Length -eq $size)) {
         $h = (Get-FileHash $dest -Algorithm SHA256).Hash.ToLower()
-        if ($h -eq $sha) { Log "$name: already complete"; continue }
-        Log "$name: hash mismatch, deleting"; Remove-Item $dest -Force
+        if ($h -eq $sha) { Log "${name}: already complete"; continue }
+        Log "${name}: hash mismatch, deleting"; Remove-Item $dest -Force
     }
     $partDir = Join-Path $Out ('parts-' + ([IO.Path]::GetFileNameWithoutExtension($name)))
     New-Item -ItemType Directory -Force -Path $partDir | Out-Null

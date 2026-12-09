@@ -44,7 +44,7 @@ function Run([string]$what, [string[]]$argv) {
 # ---- files
 $shard1 = Get-ChildItem $ModelDir -Filter '*-00001-of-*02.gguf' -File -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -notlike '*trunk*' } | Select-Object -First 1
-if (-not $shard1) { throw "no *-00001-of-00002.gguf in $ModelDir: run scripts\01-download.ps1 first" }
+if (-not $shard1) { throw "no *-00001-of-00002.gguf in ${ModelDir}: run scripts\01-download.ps1 first" }
 $ple = Get-ChildItem $ModelDir -Filter '*-00002-of-*02.gguf' -File -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $ple) { throw "no *-00002-of-00002.gguf (the n-gram table) in $ModelDir" }
 $quant = ($shard1.Name -replace '^.*-AD-', '' -replace '-00001-of-.*$', '')

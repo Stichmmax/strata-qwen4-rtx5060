@@ -20,7 +20,7 @@ $control = Get-ChildItem $controlRoot -Directory |
 
 $shard1 = Get-ChildItem $ModelDir -Filter '*-00001-of-*02.gguf' -File -ErrorAction SilentlyContinue | Select-Object -First 1
 $trunk = Get-ChildItem $ModelDir -Filter 'trunk40-*.gguf' -File -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $trunk) { throw "no trunk40-*.gguf in $ModelDir: run scripts\02-prepare.ps1 first" }
+if (-not $trunk) { throw "no trunk40-*.gguf in ${ModelDir}: run scripts\02-prepare.ps1 first" }
 $quant = ($trunk.Name -replace '^trunk40-', '' -replace '\.gguf$', '')
 $ple = Get-ChildItem $ModelDir -Filter '*-00002-of-*02.gguf' -File -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $ple) { throw "no n-gram shard (*-00002-of-00002.gguf) in $ModelDir" }
